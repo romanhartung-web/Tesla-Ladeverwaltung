@@ -543,6 +543,17 @@ function calculateBatteryCapacity() {
     maximumFractionDigits: 1
   }) + " kWh";
 }
+document.addEventListener("DOMContentLoaded", () => {
+  const capacityInput = document.getElementById("batteryCapacity");
+  const degradationInput = document.getElementById("batteryDegradation");
+
+  if (!capacityInput || !degradationInput) return;
+
+  capacityInput.addEventListener("input", calculateBatteryCapacity);
+  degradationInput.addEventListener("input", calculateBatteryCapacity);
+
+  calculateBatteryCapacity();
+});
 function renderStatistics() {
   const period = $("statisticsPeriod").value;
   const [start, end] = periodBounds();
