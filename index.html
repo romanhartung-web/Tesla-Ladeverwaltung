@@ -1,102 +1,493 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111318">
-<meta name="description" content="Persönliche Ladeverwaltung für dein Elektroauto">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Ladeverwaltung</title>
-<style>
-:root{color-scheme:dark;--bg:#111318;--panel:#1b1e25;--panel2:#242832;--line:#343945;--txt:#f4f5f7;--muted:#a6adba;--red:#e82127;--green:#57c58a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px 18px 15px;background:linear-gradient(135deg,#191d25,#111318);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.brand{display:flex;align-items:center;gap:11px}.logo{width:39px;height:39px;border-radius:12px;background:var(--red);display:grid;place-items:center;font-size:23px}
-h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
-nav{display:flex;gap:7px;overflow:auto;padding:12px 14px;background:var(--bg);position:sticky;top:82px;z-index:4}
-nav button,.tab{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 13px;border-radius:20px;font-weight:650}
-nav button.active{background:var(--red);border-color:var(--red);color:white}
-main{max-width:900px;margin:auto;padding:8px 14px 90px}.section{display:none}.section.active{display:block}
-h2{font-size:17px;margin:18px 2px 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
-.kicker{font-size:12px;color:var(--muted)}.value{font-size:25px;font-weight:750;margin-top:5px;letter-spacing:-.5px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.actions{display:flex;gap:7px;flex-wrap:wrap}
-button,.btn{cursor:pointer;border:0;border-radius:11px;background:var(--red);color:#fff;padding:11px 14px;font-weight:700;font-size:14px}
-button.secondary,.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
-button.danger{background:#542328;color:#ffd9dc}
-form{display:grid;gap:11px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
-input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#12151b;color:var(--txt);font:inherit;min-width:0}
-input:focus,select:focus{outline:2px solid #e8212766;border-color:var(--red)}
-.full{grid-column:1/-1}.hint{font-size:12px;color:var(--muted)}
-.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:13px}
-table{width:100%;border-collapse:collapse;min-width:560px;background:var(--panel);font-size:13px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--muted);font-weight:650;background:#20242c}tr:last-child td{border-bottom:0}
-.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#303640;color:#dce1e8;font-size:11px}
-.barrow{display:grid;grid-template-columns:85px 1fr 65px;align-items:center;gap:9px;margin:13px 0;font-size:12px}
-.bar{height:9px;border-radius:9px;background:#303640;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:9px}
-.empty{text-align:center;color:var(--muted);padding:24px 12px}
-.small{font-size:12px;color:var(--muted)}
-footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
-@media(min-width:650px){main{padding-top:18px}.grid{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:420px){.fields{grid-template-columns:1fr}.full{grid-column:auto}.value{font-size:22px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Tesla Charge – deine persönliche Ladeverwaltung">
+  <title>Tesla Charge</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #101113;
+      --panel: #1b1d21;
+      --panel2: #24262b;
+      --text: #f5f5f5;
+      --muted: #9b9da3;
+      --red: #e82127;
+      --green: #22c55e;
+      --border: #33363c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      padding-bottom: 90px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+
+    header { margin: 8px 0 22px; }
+
+    header h1 {
+      margin: 0;
+      font-size: 25px;
+      letter-spacing: 2px;
+      font-weight: 800;
+    }
+
+    header h1 span { color: var(--red); }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-weight: bold;
+    }
+
+    .new-charge {
+      display: block;
+      width: 100%;
+      padding: 19px;
+      background: var(--green);
+      color: #07140b;
+      font-size: 17px;
+      margin-bottom: 25px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 24px 0 14px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 0 0 12px;
+    }
+
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0;
+    }
+
+    .month-bar button {
+      background: var(--panel2);
+      color: white;
+      font-size: 20px;
+      padding: 8px 15px;
+    }
+
+    .month-bar strong { font-size: 16px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .panel, .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 13px;
+    }
+
+    .stat-card small {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+
+    .stat-card strong {
+      font-size: 23px;
+      display: block;
+    }
+
+    .stat-card span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .field { margin-bottom: 15px; }
+
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 7px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel2);
+      color: white;
+      outline: none;
+    }
+
+    input[type="color"] {
+      height: 48px;
+      padding: 5px;
+    }
+
+    textarea {
+      min-height: 75px;
+      resize: vertical;
+    }
+
+    .primary {
+      width: 100%;
+      background: var(--green);
+      color: #07140b;
+      margin-top: 8px;
+    }
+
+    .secondary {
+      background: var(--panel2);
+      color: white;
+      border: 1px solid var(--border);
+    }
+
+    .tabs {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      gap: 3px;
+      padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
+      background: #191a1d;
+      border-top: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .tabs button {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 3px;
+      font-size: 11px;
+    }
+
+    .tabs button.active { color: white; }
+    .tabs button.active::first-letter { color: var(--red); }
+
+    .chart-placeholder {
+      min-height: 100px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .list-item {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-item:last-child { border-bottom: 0; }
+
+    .provider-color {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .small-button {
+      padding: 8px 11px;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    @media (min-width: 700px) {
+      body {
+        max-width: 760px;
+        margin: auto;
+      }
+      .tabs {
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 760px;
+      }
+    }
+  </style>
 </head>
+
 <body>
-<header><div class="brand"><div class="logo">⚡</div><div><h1>Meine Ladeverwaltung</h1><p>Tesla Model 3 · Deine persönliche Ladeübersicht</p></div></div></header>
-<nav>
-<button class="active" data-tab="overview">Übersicht</button><button data-tab="add">+ Laden</button><button data-tab="history">Historie</button><button data-tab="stats">Statistik</button><button data-tab="providers">Anbieter</button>
-</nav>
-<main>
-<section id="overview" class="section active">
-<h2>Dein Überblick</h2>
-<div class="grid">
-<div class="card"><div class="kicker">Geladene Energie</div><div class="value" id="sumKwh">0 kWh</div><div class="sub">im gewählten Zeitraum</div></div>
-<div class="card"><div class="kicker">Gesamtkosten</div><div class="value" id="sumCost">0,00 €</div><div class="sub">im gewählten Zeitraum</div></div>
-<div class="card"><div class="kicker">Ladevorgänge</div><div class="value" id="sumCount">0</div><div class="sub">im gewählten Zeitraum</div></div>
-<div class="card"><div class="kicker">Ø Preis pro kWh</div><div class="value" id="avgPrice">–</div><div class="sub">gewichteter Durchschnitt</div></div>
-</div>
-<div class="row"><h2>Zeitraum</h2><select id="overviewPeriod" style="width:auto"><option value="month">Dieser Monat</option><option value="week">Diese Woche</option><option value="day">Heute</option><option value="year">Dieses Jahr</option><option value="all">Gesamt</option></select></div>
-<div class="card"><div class="row"><strong>Letzte Ladevorgänge</strong><button class="secondary" data-go="history">Alle anzeigen</button></div><div id="recent"></div></div>
-</section>
-<section id="add" class="section">
-<h2 id="formTitle">Ladevorgang eintragen</h2>
-<div class="card">
-<form id="chargeForm">
-<input type="hidden" id="editId">
-<div class="fields">
-<label>Datum<input type="date" id="date" required></label>
-<label>Anbieter<select id="provider" required></select></label>
-<label>Geladene Energie (kWh)<input type="number" id="kwh" min="0.01" step="0.01" placeholder="z. B. 42,5" required></label>
-<label>Bezahlter Betrag (€)<input type="number" id="cost" min="0" step="0.01" placeholder="z. B. 18,90" required></label>
-</div>
-<div class="row"><span class="hint" id="pricePreview">Preis pro kWh: –</span><button type="submit" id="saveBtn">Ladevorgang speichern</button></div>
-<button type="button" class="secondary" id="cancelEdit" style="display:none">Bearbeitung abbrechen</button>
-</form>
-</div>
-<p class="hint">Tipp: Du kannst jeden Ladevorgang später in der Historie bearbeiten oder löschen.</p>
-</section>
-<section id="history" class="section">
-<div class="row"><h2>Ladehistorie</h2><button class="secondary" id="exportBtn">↓ CSV exportieren</button></div>
-<div class="card" style="margin-bottom:12px"><label>Historie filtern<select id="historyFilter"><option value="all">Alle Anbieter</option></select></label></div>
-<div id="historyTable"></div>
-</section>
-<section id="stats" class="section">
-<h2>Statistik & Anbieter-Vergleich</h2>
-<div class="card"><label>Auswertung<select id="statsPeriod"><option value="month">Dieser Monat</option><option value="week">Diese Woche</option><option value="day">Heute</option><option value="year">Dieses Jahr</option><option value="all">Gesamt</option></select></label><div class="grid" style="margin-top:12px">
-<div><div class="kicker">Energie</div><div class="value" id="statKwh">0 kWh</div></div><div><div class="kicker">Kosten</div><div class="value" id="statCost">0,00 €</div></div></div></div>
-<h2>Kosten nach Anbieter</h2><div class="card" id="providerBars"></div>
-<h2>Günstigster Anbieter</h2><div class="card" id="cheapest"></div>
-</section>
-<section id="providers" class="section">
-<h2>Deine Ladeanbieter</h2>
-<div class="card"><form id="providerForm"><label>Neuen Anbieter hinzufügen<input id="newProvider" maxlength="35" placeholder="z. B. Tesla, EnBW, Ionity" required></label><button type="submit">Anbieter hinzufügen</button></form></div>
-<div id="providerList" style="margin-top:12px"></div>
-<p class="hint">Anbieter, die bereits in Ladevorgängen verwendet werden, können nicht gelöscht werden. Du kannst sie aber umbenennen.</p>
-</section>
-<footer>Deine Daten bleiben auf diesem Gerät gespeichert. Exportiere regelmäßig eine Sicherung.</footer>
-</main>
-<script src="app.js"></script>
-</body></html>
+  <header>
+    <h1>TESLA <span>CHARGE</span></h1>
+    <div class="subtitle">Deine persönliche Ladeverwaltung</div>
+  </header>
+
+  <button class="new-charge" onclick="showSection('charge')">
+    + Neuer Ladevorgang
+  </button>
+
+  <main>
+    <section id="overview" class="section active">
+      <h2>Deine Übersicht</h2>
+
+      <div class="month-bar">
+        <button onclick="changeMonth(-1)">‹</button>
+        <strong id="overviewMonth">Aktueller Monat</strong>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <small>Geladen</small>
+          <strong id="totalKwh">0 kWh</strong>
+          <span>im ausgewählten Monat</span>
+        </div>
+        <div class="stat-card">
+          <small>Kosten</small>
+          <strong id="totalCost">0,00 €</strong>
+          <span>im ausgewählten Monat</span>
+        </div>
+        <div class="stat-card">
+          <small>Ø Strompreis</small>
+          <strong id="averagePrice">0,00 €</strong>
+          <span>pro kWh</span>
+        </div>
+        <div class="stat-card">
+          <small>Kosten pro 100 km</small>
+          <strong id="costPer100">–</strong>
+          <span>bei vorhandenem Kilometerstand</span>
+        </div>
+      </div>
+
+      <h2>Geladene kWh nach Anbieter</h2>
+      <div class="panel">
+        <div id="kwhChart" class="chart-placeholder">
+          Noch keine Ladevorgänge vorhanden
+        </div>
+      </div>
+
+      <h2>Kosten nach Anbieter</h2>
+      <div class="panel">
+        <div id="costChart" class="chart-placeholder">
+          Noch keine Ladevorgänge vorhanden
+        </div>
+      </div>
+    </section>
+
+    <section id="charge" class="section">
+      <h2 id="chargeTitle">Neuer Ladevorgang</h2>
+
+      <form id="chargeForm">
+        <input type="hidden" id="chargeId">
+
+        <div class="field">
+          <label for="chargeDate">Datum</label>
+          <input type="date" id="chargeDate" required>
+        </div>
+
+        <div class="field">
+          <label for="chargeProvider">Ladeanbieter</label>
+          <select id="chargeProvider" required></select>
+        </div>
+
+        <div class="field">
+          <label for="chargeKwh">Geladene Energie (kWh)</label>
+          <input type="number" id="chargeKwh" min="0" step="0.01" required>
+        </div>
+
+        <div class="field">
+          <label for="chargePrice">Gesamtkosten (€)</label>
+          <input type="number" id="chargePrice" min="0" step="0.01" required>
+        </div>
+
+        <div class="field">
+          <label for="chargeOdometer">Kilometerstand (optional)</label>
+          <input type="number" id="chargeOdometer" min="0" step="1">
+        </div>
+
+        <div class="field">
+          <label for="chargeLocation">Standort (optional)</label>
+          <input type="text" id="chargeLocation" placeholder="z. B. Zuhause, Arbeit, Urlaub">
+        </div>
+
+        <div class="field">
+          <label for="chargeNote">Notiz (optional)</label>
+          <textarea id="chargeNote" placeholder="Deine Notiz zum Ladevorgang"></textarea>
+        </div>
+
+        <button class="primary" type="submit">Ladevorgang speichern</button>
+        <button class="secondary" type="button" onclick="showSection('overview')" style="width:100%;margin-top:10px">
+          Abbrechen
+        </button>
+      </form>
+    </section>
+
+    <section id="history" class="section">
+      <h2>Ladehistorie</h2>
+      <div class="panel">
+        <div id="chargeHistory" class="muted">
+          Noch keine Ladevorgänge vorhanden.
+        </div>
+      </div>
+    </section>
+
+    <section id="statistics" class="section">
+      <h2>Statistik</h2>
+
+      <div class="panel">
+        <div class="field">
+          <label for="statisticsPeriod">Zeitraum</label>
+          <select id="statisticsPeriod">
+            <option value="day">Tag</option>
+            <option value="week">Woche</option>
+            <option value="month" selected>Monat</option>
+            <option value="year">Jahr</option>
+            <option value="all">Gesamt</option>
+          </select>
+        </div>
+
+        <div class="month-bar">
+          <button onclick="changeStatsPeriod(-1)">‹</button>
+          <strong id="statisticsLabel">Aktueller Zeitraum</strong>
+          <button onclick="changeStatsPeriod(1)">›</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <small>Geladen</small>
+            <strong id="statsKwh">0 kWh</strong>
+          </div>
+          <div class="stat-card">
+            <small>Kosten</small>
+            <strong id="statsCost">0,00 €</strong>
+          </div>
+        </div>
+      </div>
+
+      <h2>Anbieterpreisvergleich</h2>
+      <div class="panel" id="providerComparison">
+        Noch keine Daten vorhanden.
+      </div>
+
+      <h2>Jahresvergleich</h2>
+      <div class="panel" id="yearComparison">
+        Noch keine Daten vorhanden.
+      </div>
+    </section>
+
+    <section id="providers" class="section">
+      <h2>Ladeanbieter verwalten</h2>
+
+      <div class="panel">
+        <form id="providerForm">
+          <input type="hidden" id="providerId">
+
+          <div class="field">
+            <label for="providerName">Name des Anbieters</label>
+            <input type="text" id="providerName" placeholder="z. B. Tesla, EnBW, Zuhause" required>
+          </div>
+
+          <div class="field">
+            <label for="providerColor">Eigene Farbe</label>
+            <input type="color" id="providerColor" value="#e82127">
+          </div>
+
+          <div class="field">
+            <label>
+              <input type="checkbox" id="providerIncludeStats" checked style="width:auto;margin-right:8px">
+              Ladevorgänge dieses Anbieters in Statistiken berücksichtigen
+            </label>
+          </div>
+
+          <button class="primary" type="submit">Anbieter speichern</button>
+        </form>
+      </div>
+
+      <h2>Deine Anbieter</h2>
+      <div class="panel" id="providerList">
+        Noch keine Anbieter vorhanden.
+      </div>
+    </section>
+
+    <section id="calendar" class="section">
+      <h2>Ladekalender</h2>
+      <div class="panel" id="chargeCalendar">
+        Hier erscheint dein Ladekalender.
+      </div>
+    </section>
+
+    <section id="budget" class="section">
+      <h2>Monatliches Ladebudget</h2>
+      <div class="panel">
+        <div class="field">
+          <label for="monthlyBudget">Dein monatliches Budget (€)</label>
+          <input type="number" id="monthlyBudget" min="0" step="1" placeholder="z. B. 150">
+        </div>
+        <button class="primary" id="saveBudget" type="button">Budget speichern</button>
+        <div id="budgetStatus" style="margin-top:15px"></div>
+      </div>
+    </section>
+
+    <section id="backup" class="section">
+      <h2>Datensicherung</h2>
+      <div class="panel">
+        <p class="muted">Sichere deine Ladevorgänge und Anbieter oder stelle eine Sicherung wieder her.</p>
+        <button class="primary" id="exportBackup" type="button">Datensicherung erstellen</button>
+        <div style="margin-top:15px">
+          <label for="importBackup" class="muted">Sicherung wiederherstellen</label>
+          <input type="file" id="importBackup" accept=".json,application/json">
+        </div>
+        <button class="secondary" id="exportCsv" type="button" style="width:100%;margin-top:15px">
+          CSV-Export erstellen
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="active" data-section="overview" onclick="showSection('overview')">Übersicht</button>
+    <button data-section="history" onclick="showSection('history')">Historie</button>
+    <button data-section="statistics" onclick="showSection('statistics')">Statistik</button>
+    <button data-section="providers" onclick="showSection('providers')">Anbieter</button>
+    <button data-section="calendar" onclick="showSection('calendar')">Kalender</button>
+    <button data-section="budget" onclick="showSection('budget')">Budget</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
