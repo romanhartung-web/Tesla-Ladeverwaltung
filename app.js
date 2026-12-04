@@ -760,15 +760,28 @@ $("exportCsv").addEventListener("click", () => {
 });
 
 function downloadFile(filename, content, type) {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
+  try {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
-  link.href = url;
-  link.download = filename;
-  link.click();
+    link.href = url;
+    link.download = filename;
+    link.style.display = "none";
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.body.appendChild(link);
+    link.click();
+
+    setTimeout(() => {
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      alert("Die Datei wurde zum Download bereitgestellt. Bitte prüfe deine Downloads.");
+    }, 1000);
+
+  } catch (error) {
+    alert("Der Download hat leider nicht funktioniert.");
+  }
+}
 }
 
 function renderAll() {
