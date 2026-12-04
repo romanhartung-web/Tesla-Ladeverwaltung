@@ -595,8 +595,21 @@ function renderStatistics() {
     const cheapest = Number(priceProviders[0].pricePerKwh);
 
     $("providerComparison").innerHTML = priceProviders.map((p, index) => {
-      const price = Number(p.pricePerKwh);
-      const difference = (price - cheapest) * 100;
+     const price = Number(p.pricePerKwh);
+const difference = (price - cheapest) * 100;
+
+const batteryCapacity = Number(
+  document.getElementById("batteryCapacity")?.value || 60
+);
+
+const batteryDegradation = Number(
+  document.getElementById("batteryDegradation")?.value || 0
+);
+
+const currentCapacity =
+  batteryCapacity * (1 - batteryDegradation / 100);
+
+const fullChargeCost = currentCapacity * price;
 
     return `
   <div class="list-item" style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
