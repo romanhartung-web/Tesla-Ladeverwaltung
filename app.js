@@ -567,22 +567,26 @@ function renderStatistics() {
       const price = Number(p.pricePerKwh);
       const difference = (price - cheapest) * 100;
 
-      return `
-        <div class="list-item">
-          <strong>
-            <span class="provider-color"
-              style="background:${safe(p.color)}"></span>
-            ${safe(p.name)}
-            ${index === 0 ? " 🏆 Günstigster Anbieter" : ""}
-          </strong>
-          <div class="muted">${euro(price)} pro kWh</div>
-          <div class="muted">
-            ${index === 0 ? "Günstigster Preis" : euro(difference) + " mehr pro 100 kWh"}
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
+    return `
+  <div class="list-item" style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+    <strong>
+      <span class="provider-color"
+        style="background:${safe(p.color)}"></span>
+      ${safe(p.name)}
+    </strong>
+    <div style="text-align:right;">
+      <div>
+        ${index === 0 ? "🏆 " : ""}
+        <strong>${euro(price)} pro kWh</strong>
+      </div>
+      <div class="muted">
+        ${index === 0 ? "Günstigster Preis" : euro(difference) + " mehr pro 100 kWh"}
+      </div>
+    </div>
+  </div>
+`;
+}).join("");
+}
 
   // Jahresvergleich
   const year = statsDate.getFullYear();
