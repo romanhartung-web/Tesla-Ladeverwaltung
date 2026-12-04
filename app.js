@@ -611,7 +611,39 @@ function renderStatistics() {
       </div>
     `).join("")
     : "Noch keine Daten vorhanden.";
+const priceProviders = providers
+  .filter(p => Number(p.pricePerKwh) > 0)
+  .sort((a, b) => a.pricePerKwh - b.pricePerKwh);
 
+if (!priceProviders.length) {
+  $("providerComparison").innerHTML =
+    "Bitte hinterlege bei deinen Anbietern zuerst einen Strompreis.";
+} else {
+  const cheapest = priceProviders[0].pricePerKwh;
+
+  $("providerComparison").innerHTML = priceProviders.map((p, index) => {
+    const saving = (p.pricePerKwh - cheapest) * 100;
+
+    return `
+      <div class="list-item">
+        <strong>
+          <span class="provider-color"
+            style="background:${safe(p.color)}"></span>
+          ${safe(p.name)}
+          ${index === 0 ? " 🏆 Günstigster Anbieter" : ""}
+        </strong>
+        <div class="muted">
+          ${euro(p.pricePerKwh)} / kWh
+        </div>
+        <div class="muted">
+          ${index === 0
+            ? "Günstigster Preis"
+            : euro(saving) + " mehr pro 100 kWh"}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
   const year = statsDate.getFullYear();
 
   const yearTotals = [year - 1, year].map(y => {
