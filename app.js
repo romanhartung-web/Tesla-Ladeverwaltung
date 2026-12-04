@@ -522,7 +522,27 @@ function periodBounds() {
 
   return [new Date(0), new Date(9999, 0, 1)];
 }
+function calculateBatteryCapacity() {
+  const capacityInput = document.getElementById("batteryCapacity");
+  const degradationInput = document.getElementById("batteryDegradation");
+  const output = document.getElementById("currentBatteryCapacity");
 
+  if (!capacityInput || !degradationInput || !output) return;
+
+  const capacity = Number(capacityInput.value);
+  const degradation = Number(degradationInput.value);
+
+  if (capacity <= 0 || degradation < 0 || degradation > 100) {
+    output.textContent = "Bitte Werte prüfen";
+    return;
+  }
+
+  const currentCapacity = capacity * (1 - degradation / 100);
+  output.textContent = currentCapacity.toLocaleString("de-DE", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }) + " kWh";
+}
 function renderStatistics() {
   const period = $("statisticsPeriod").value;
   const [start, end] = periodBounds();
