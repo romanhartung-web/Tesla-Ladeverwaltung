@@ -786,4 +786,47 @@ function renderAll() {
 }
 
 $("chargeDate").value = new Date().toISOString().slice(0, 10);
+
+function updateBatteryCapacity() {
+  const capacity = Number(localStorage.getItem("batteryCapacity") || 60);
+  const degradation = Number(localStorage.getItem("batteryDegradation") || 8);
+  const current = capacity * (1 - degradation / 100);
+
+  const output = document.getElementById("currentBatteryCapacity");
+  if (output) {
+    output.textContent = current.toLocaleString("de-DE", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }) + " kWh";
+  }
+}
+
+function saveBatterySettings() {
+  const capacity = Number(document.getElementById("batteryCapacity").value);
+  const degradation = Number(document.getElementById("batteryDegradation").value);
+
+  if (capacity <= 0 || degradation < 0 || degradation > 100) {
+    alert("Bitte gültige Werte eingeben.");
+    return;
+  }
+
+  localStorage.setItem("batteryCapacity", capacity);
+  localStorage.setItem("batteryDegradation", degradation);
+
+  updateBatteryCapacity();
+  alert("Akku-Einstellungen gespeichert!");
+}
+
+function loadBatterySettings() {
+  document.getElementById("batteryCapacity").value =
+    localStorage.getItem("batteryCapacity") || 60;
+
+  document.getElementById("batteryDegradation").value =
+    localStorage.getItem("batteryDegradation") || 8;
+
+  updateBatteryCapacity();
+}
+
+loadBatterySettings();
+
 renderAll();
