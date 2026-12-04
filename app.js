@@ -782,7 +782,7 @@ function downloadFile(filename, content, type) {
     alert("Der Download hat leider nicht funktioniert.");
   }
 }
-}
+
 
 function renderAll() {
   renderProviderOptions();
