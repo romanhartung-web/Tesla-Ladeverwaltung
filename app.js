@@ -457,6 +457,7 @@ function editProvider(id) {
   $("providerId").value = p.id;
   $("providerName").value = p.name;
   $("providerColor").value = p.color;
+  $("providerPrice").value = p.pricePerKwh || "";
   $("providerIncludeStats").checked = p.includeStats !== false;
 }
 
