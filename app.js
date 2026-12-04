@@ -1,4 +1,3 @@
-
 "use strict";
 
 const $ = id => document.getElementById(id);
@@ -759,30 +758,56 @@ $("exportCsv").addEventListener("click", () => {
   );
 });
 
+/* Verbesserte Download-Funktion mit sichtbarem Link */
 function downloadFile(filename, content, type) {
   try {
+    const oldLink = $("downloadResult");
+
+    if (oldLink) {
+      if (oldLink.dataset.url) {
+        URL.revokeObjectURL(oldLink.dataset.url);
+      }
+      oldLink.remove();
+    }
+
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
 
+    const link = document.createElement("a");
+    link.id = "downloadResult";
     link.href = url;
     link.download = filename;
-    link.style.display = "none";
+    link.dataset.url = url;
+    link.textContent = "⬇ Datei jetzt herunterladen: " + filename;
 
-    document.body.appendChild(link);
-    link.click();
+    link.style.display = "block";
+    link.style.marginTop = "18px";
+    link.style.padding = "14px";
+    link.style.background = "#285b3b";
+    link.style.color = "#ffffff";
+    link.style.borderRadius = "8px";
+    link.style.textAlign = "center";
+    link.style.fontWeight = "bold";
+    link.style.textDecoration = "none";
 
-    setTimeout(() => {
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      alert("Die Datei wurde zum Download bereitgestellt. Bitte prüfe deine Downloads.");
-    }, 1000);
+    const backupPanel = document.querySelector("#backup .panel");
+
+    if (!backupPanel) {
+      throw new Error("Bereich für Datensicherung nicht gefunden.");
+    }
+
+    backupPanel.appendChild(link);
+
+    link.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
 
   } catch (error) {
-    alert("Der Download hat leider nicht funktioniert.");
+    alert("Der Download-Link konnte leider nicht erstellt werden.");
+    console.error(error);
   }
 }
-
 
 function renderAll() {
   renderProviderOptions();
