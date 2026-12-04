@@ -420,11 +420,12 @@ $("providerForm").addEventListener("submit", event => {
   const id = $("providerId").value || String(Date.now());
 
   const provider = {
-    id,
-    name: $("providerName").value.trim(),
-    color: $("providerColor").value,
-    includeStats: $("providerIncludeStats").checked
-  };
+  id,
+  name: $("providerName").value.trim(),
+  color: $("providerColor").value,
+  pricePerKwh: Number($("providerPrice").value || 0),
+  includeStats: $("providerIncludeStats").checked
+};
 
   if (!provider.name) return;
 
