@@ -86,7 +86,30 @@
         <div class="month-bar"><button onclick="changeStatsPeriod(-1)">‹</button><strong id="statisticsLabel">Aktueller Zeitraum</strong><button onclick="changeStatsPeriod(1)">›</button></div>
         <div class="stats-grid"><div class="stat-card"><small>Geladen</small><strong id="statsKwh">0 kWh</strong></div><div class="stat-card"><small>Kosten</small><strong id="statsCost">0,00 €</strong></div></div>
       </div>
-      <h2>Anbieterpreisvergleich</h2><div class="panel" id="providerComparison">Noch keine Daten vorhanden.</div>
+   
+<h2>Anbieterpreisvergleich</h2>
+<div class="panel" id="providerComparison">Noch keine Daten vorhanden.</div>
+
+<h2>Mein Tesla-Akku</h2>
+<div class="panel">
+  <div class="field">
+    <label for="batteryCapacity">Ursprüngliche Akkukapazität (kWh)</label>
+    <input type="number" id="batteryCapacity" min="1" step="0.1" value="60">
+  </div>
+
+  <div class="field">
+    <label for="batteryDegradation">Degradation (%)</label>
+    <input type="number" id="batteryDegradation" min="0" max="100" step="0.1" value="8">
+  </div>
+
+  <div class="field">
+    <label>Aktuelle Akkukapazität</label>
+    <strong id="currentBatteryCapacity">55,2 kWh</strong>
+  </div>
+
+  <button type="button" onclick="saveBatterySettings()">Akku-Einstellungen speichern</button>
+</div>
+
       <h2>Jahresvergleich</h2><div class="panel" id="yearComparison">Noch keine Daten vorhanden.</div>
     </section>
     <section id="providers" class="section">
