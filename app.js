@@ -560,6 +560,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!capacityInput || !degradationInput) return;
 
+  const savedCapacity = localStorage.getItem("teslaBatteryCapacity");
+  const savedDegradation = localStorage.getItem("teslaBatteryDegradation");
+
+  if (savedCapacity !== null) {
+    capacityInput.value = savedCapacity;
+  }
+
+  if (savedDegradation !== null) {
+    degradationInput.value = savedDegradation;
+  }
+
   capacityInput.addEventListener("input", calculateBatteryCapacity);
   degradationInput.addEventListener("input", calculateBatteryCapacity);
 
