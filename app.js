@@ -2,6 +2,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
+
 const read = (key, fallback) => {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -15,7 +16,6 @@ let providers = read("lv_providers", []);
 let charges = read("lv_charges", []);
 let selectedMonth = new Date();
 let statsDate = new Date();
-let editingCharge = null;
 
 if (!providers.length) {
   providers = [
@@ -79,11 +79,11 @@ function showSection(name) {
   if (name === "statistics") renderStatistics();
   if (name === "providers") renderProviders();
   if (name === "calendar") renderCalendar();
-  if (name === "budget") renderBudget();
 }
 
 function monthKey(date) {
-  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+  return date.getFullYear() + "-" +
+    String(date.getMonth() + 1).padStart(2, "0");
 }
 
 function monthName(date) {
@@ -94,12 +94,15 @@ function monthName(date) {
 }
 
 function monthCharges() {
-  return includedCharges().filter(c => c.date.startsWith(monthKey(selectedMonth)));
+  return includedCharges().filter(c =>
+    c.date.startsWith(monthKey(selectedMonth))
+  );
 }
 
 function changeMonth(direction) {
   selectedMonth.setMonth(selectedMonth.getMonth() + direction);
   renderOverview();
+  renderCalendar();
 }
 
 function renderOverview() {
@@ -121,7 +124,8 @@ function renderOverview() {
   let distanceCost = 0;
 
   for (let i = 1; i < withOdometer.length; i++) {
-    const km = Number(withOdometer[i].odometer) -
+    const km =
+      Number(withOdometer[i].odometer) -
       Number(withOdometer[i - 1].odometer);
 
     if (km > 0) {
@@ -138,17 +142,34 @@ function renderOverview() {
   renderPie("costChart", list, "price");
 }
 
+function piePath(cx, cy, radius, startAngle, endAngle) {
+  const x1 = cx + radius * Math.cos(startAngle);
+  const y1 = cy + radius * Math.sin(startAngle);
+  const x2 = cx + radius * Math.cos(endAngle);
+  const y2 = cy + radius * Math.sin(endAngle);
+
+  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+
+  return `M ${cx} ${cy} L ${x1} ${y1}
+    A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+}
+
 function renderPie(elementId, list, field) {
   const element = $(elementId);
   const totals = {};
 
   list.forEach(charge => {
     const id = charge.providerId;
-    totals[id] = (totals[id] || 0) + Number(charge[field] || 0);
+    totals[id] = (totals[id] || 0) +
+      Number(charge[field] || 0);
   });
 
-  const entries = Object.entries(totals).filter(([, value]) => value > 0);
-  const total = entries.reduce((sum, [, value]) => sum + value, 0);
+  const entries = Object.entries(totals)
+    .filter(([, value]) => value > 0);
+
+  const total = entries.reduce(
+    (sum, [, value]) => sum + value, 0
+  );
 
   if (!total) {
     element.className = "chart-placeholder";
@@ -156,33 +177,111 @@ function renderPie(elementId, list, field) {
     return;
   }
 
-  let current = 0;
-  const gradients = entries.map(([id, value]) => {
-    const start = current;
-    current += value / total * 100;
-    return `${providerFor(id).color} ${start}% ${current}%`;
+  let angle = -Math.PI / 2;
+
+  const slices = entries.map(([id, value]) => {
+    const start = angle;
+    angle += value / total * Math.PI * 2;
+
+    return {
+      id,
+      value,
+      start,
+      end: angle,
+      provider: providerFor(id)
+    };
   });
 
+  const paths = slices.map(slice => `
+    <path
+      class="pie-slice"
+      tabindex="0"
+      role="button"
+      aria-label="${safe(slice.provider.name)}: ${number(slice.value, 2)} ${field === "kwh" ? "kWh" : "Euro"}"
+      data-provider-id="${safe(slice.id)}"
+      d="${piePath(75, 75, 70, slice.start, slice.end)}"
+      fill="${safe(slice.provider.color)}">
+    </path>
+  `).join("");
+
+  const legend = slices.map(slice => `
+    <button type="button" data-provider-id="${safe(slice.id)}">
+      <span class="provider-color"
+        style="background:${safe(slice.provider.color)}"></span>
+      <span>${safe(slice.provider.name)}</span>
+      <strong>${field === "kwh"
+        ? number(slice.value) + " kWh"
+        : euro(slice.value)}</strong>
+    </button>
+  `).join("");
+
   element.className = "";
+
   element.innerHTML = `
-    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
-      <div style="width:145px;height:145px;border-radius:50%;
-        background:conic-gradient(${gradients.join(",")});
-        flex-shrink:0"></div>
-      <div style="flex:1;min-width:130px">
-        ${entries.map(([id, value]) => {
-          const p = providerFor(id);
-          return `
-            <div class="list-item" style="cursor:pointer"
-              onclick="alert('${safe(p.name)}: ${number(value, 2)} ${field === "kwh" ? "kWh" : "€"}')">
-              <span class="provider-color" style="background:${safe(p.color)}"></span>
-              ${safe(p.name)}
-              <strong style="float:right">${number(value, 1)}</strong>
-            </div>`;
-        }).join("")}
-        <p class="muted">Gesamt: ${field === "kwh" ? number(total) + " kWh" : euro(total)}</p>
-      </div>
-    </div>`;
+    <div class="pie-layout">
+      <svg class="pie-svg" viewBox="0 0 150 150"
+        role="group" aria-label="Kuchendiagramm">
+        ${paths}
+      </svg>
+      <div class="pie-legend">${legend}</div>
+    </div>
+    <div class="chart-detail" aria-live="polite">
+      Tippe auf ein farbiges Segment oder einen Anbieternamen.
+    </div>
+  `;
+
+  const detail = element.querySelector(".chart-detail");
+
+  const selectProvider = id => {
+    const slice = slices.find(item => item.id === id);
+    if (!slice) return;
+
+    element.querySelectorAll(".pie-slice").forEach(path => {
+      path.classList.toggle(
+        "selected",
+        path.dataset.providerId === id
+      );
+    });
+
+    element.querySelectorAll(".pie-legend button").forEach(button => {
+      button.classList.toggle(
+        "selected",
+        button.dataset.providerId === id
+      );
+    });
+
+    const ownCharges = list.filter(c => c.providerId === id);
+
+    const kwh = ownCharges.reduce(
+      (sum, c) => sum + Number(c.kwh || 0), 0
+    );
+
+    const cost = ownCharges.reduce(
+      (sum, c) => sum + Number(c.price || 0), 0
+    );
+
+    detail.innerHTML = `
+      <strong>${safe(slice.provider.name)}</strong><br>
+      Geladen: ${number(kwh)} kWh<br>
+      Kosten: ${euro(cost)}<br>
+      Anteil: ${number(slice.value / total * 100)} %
+    `;
+  };
+
+  element.querySelectorAll("[data-provider-id]").forEach(control => {
+    control.addEventListener("click", () => {
+      selectProvider(control.dataset.providerId);
+    });
+
+    if (control.classList.contains("pie-slice")) {
+      control.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectProvider(control.dataset.providerId);
+        }
+      });
+    }
+  });
 }
 
 function renderProviderOptions() {
@@ -196,7 +295,6 @@ function resetChargeForm() {
   $("chargeId").value = "";
   $("chargeDate").value = new Date().toISOString().slice(0, 10);
   $("chargeTitle").textContent = "Neuer Ladevorgang";
-  editingCharge = null;
   renderProviderOptions();
 }
 
@@ -214,7 +312,8 @@ $("chargeForm").addEventListener("submit", event => {
     note: $("chargeNote").value.trim()
   };
 
-  if (!charge.date || !charge.providerId || charge.kwh <= 0 || charge.price < 0) {
+  if (!charge.date || !charge.providerId ||
+      charge.kwh <= 0 || charge.price < 0) {
     alert("Bitte prüfe deine Eingaben.");
     return;
   }
@@ -238,6 +337,7 @@ function editCharge(id) {
   if (!c) return;
 
   renderProviderOptions();
+
   $("chargeId").value = c.id;
   $("chargeDate").value = c.date;
   $("chargeProvider").value = c.providerId;
@@ -261,10 +361,13 @@ function deleteCharge(id) {
 }
 
 function renderHistory() {
-  const sorted = [...charges].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...charges].sort(
+    (a, b) => b.date.localeCompare(a.date)
+  );
 
   if (!sorted.length) {
-    $("chargeHistory").innerHTML = "Noch keine Ladevorgänge vorhanden.";
+    $("chargeHistory").innerHTML =
+      "Noch keine Ladevorgänge vorhanden.";
     return;
   }
 
@@ -275,22 +378,40 @@ function renderHistory() {
       <div class="list-item">
         <div class="row-between">
           <strong>
-            <span class="provider-color" style="background:${safe(p.color)}"></span>
+            <span class="provider-color"
+              style="background:${safe(p.color)}"></span>
             ${safe(p.name)}
           </strong>
           <strong>${euro(c.price)}</strong>
         </div>
+
         <div class="muted" style="font-size:13px;margin-top:7px">
           ${safe(c.date)} · ${number(c.kwh)} kWh
-          ${c.odometer ? " · " + number(c.odometer, 0) + " km" : ""}
+          ${c.odometer
+            ? " · " + number(c.odometer, 0) + " km"
+            : ""}
         </div>
-        ${c.location ? `<div class="muted">${safe(c.location)}</div>` : ""}
-        ${c.note ? `<div style="margin-top:5px">${safe(c.note)}</div>` : ""}
+
+        ${c.location
+          ? `<div class="muted">${safe(c.location)}</div>`
+          : ""}
+
+        ${c.note
+          ? `<div style="margin-top:5px">${safe(c.note)}</div>`
+          : ""}
+
         <div style="margin-top:10px">
-          <button class="secondary small-button" onclick="editCharge('${safe(c.id)}')">Bearbeiten</button>
-          <button class="secondary small-button" onclick="deleteCharge('${safe(c.id)}')">Löschen</button>
+          <button class="secondary small-button"
+            onclick="editCharge('${safe(c.id)}')">
+            Bearbeiten
+          </button>
+          <button class="secondary small-button"
+            onclick="deleteCharge('${safe(c.id)}')">
+            Löschen
+          </button>
         </div>
-      </div>`;
+      </div>
+    `;
   }).join("");
 }
 
@@ -298,6 +419,7 @@ $("providerForm").addEventListener("submit", event => {
   event.preventDefault();
 
   const id = $("providerId").value || String(Date.now());
+
   const provider = {
     id,
     name: $("providerName").value.trim(),
@@ -316,6 +438,7 @@ $("providerForm").addEventListener("submit", event => {
   }
 
   saveData();
+
   $("providerForm").reset();
   $("providerId").value = "";
   $("providerColor").value = "#e82127";
@@ -324,6 +447,7 @@ $("providerForm").addEventListener("submit", event => {
   renderProviders();
   renderProviderOptions();
   renderOverview();
+  renderStatistics();
 });
 
 function editProvider(id) {
@@ -348,6 +472,7 @@ function deleteProvider(id) {
   saveData();
   renderProviders();
   renderProviderOptions();
+  renderOverview();
 }
 
 function renderProviders() {
@@ -360,14 +485,26 @@ function renderProviders() {
     <div class="list-item">
       <div class="row-between">
         <strong>
-          <span class="provider-color" style="background:${safe(p.color)}"></span>
+          <span class="provider-color"
+            style="background:${safe(p.color)}"></span>
           ${safe(p.name)}
         </strong>
-        <span class="muted">${p.includeStats === false ? "Nicht in Statistiken" : "In Statistiken"}</span>
+        <span class="muted">
+          ${p.includeStats === false
+            ? "Nicht in Statistiken"
+            : "In Statistiken"}
+        </span>
       </div>
+
       <div style="margin-top:10px">
-        <button class="secondary small-button" onclick="editProvider('${safe(p.id)}')">Bearbeiten</button>
-        <button class="secondary small-button" onclick="deleteProvider('${safe(p.id)}')">Löschen</button>
+        <button class="secondary small-button"
+          onclick="editProvider('${safe(p.id)}')">
+          Bearbeiten
+        </button>
+        <button class="secondary small-button"
+          onclick="deleteProvider('${safe(p.id)}')">
+          Löschen
+        </button>
       </div>
     </div>
   `).join("");
@@ -378,16 +515,22 @@ function periodBounds() {
   const period = $("statisticsPeriod").value;
 
   if (period === "day") {
-    return [new Date(d.getFullYear(), d.getMonth(), d.getDate()), new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)];
+    return [
+      new Date(d.getFullYear(), d.getMonth(), d.getDate()),
+      new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+    ];
   }
 
   if (period === "week") {
     const start = new Date(d);
     const weekday = (start.getDay() + 6) % 7;
+
     start.setDate(start.getDate() - weekday);
     start.setHours(0, 0, 0, 0);
+
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
+
     return [start, end];
   }
 
@@ -426,34 +569,55 @@ function renderStatistics() {
   if (period === "all") {
     $("statisticsLabel").textContent = "Gesamter Zeitraum";
   } else if (period === "day") {
-    $("statisticsLabel").textContent = statsDate.toLocaleDateString("de-DE");
+    $("statisticsLabel").textContent =
+      statsDate.toLocaleDateString("de-DE");
   } else if (period === "week") {
-    $("statisticsLabel").textContent = start.toLocaleDateString("de-DE") + " – " +
+    $("statisticsLabel").textContent =
+      start.toLocaleDateString("de-DE") + " – " +
       new Date(end.getTime() - 86400000).toLocaleDateString("de-DE");
   } else if (period === "month") {
     $("statisticsLabel").textContent = monthName(statsDate);
   } else {
-    $("statisticsLabel").textContent = String(statsDate.getFullYear());
+    $("statisticsLabel").textContent =
+      String(statsDate.getFullYear());
   }
 
   const comparison = providers.map(p => {
     const own = list.filter(c => c.providerId === p.id);
     const ownKwh = own.reduce((s, c) => s + Number(c.kwh), 0);
     const ownCost = own.reduce((s, c) => s + Number(c.price), 0);
-    return { p, ownKwh, ownCost, price: ownKwh ? ownCost / ownKwh : 0 };
+
+    return {
+      p,
+      ownKwh,
+      ownCost,
+      price: ownKwh ? ownCost / ownKwh : 0
+    };
   }).filter(x => x.ownKwh > 0);
 
   $("providerComparison").innerHTML = comparison.length
     ? comparison.map(x => `
       <div class="list-item">
-        <strong><span class="provider-color" style="background:${safe(x.p.color)}"></span>${safe(x.p.name)}</strong>
-        <div class="muted">${number(x.ownKwh)} kWh · ${euro(x.ownCost)} · ${euro(x.price)}/kWh</div>
-      </div>`).join("")
+        <strong>
+          <span class="provider-color"
+            style="background:${safe(x.p.color)}"></span>
+          ${safe(x.p.name)}
+        </strong>
+        <div class="muted">
+          ${number(x.ownKwh)} kWh · ${euro(x.ownCost)}
+          · ${euro(x.price)}/kWh
+        </div>
+      </div>
+    `).join("")
     : "Noch keine Daten vorhanden.";
 
   const year = statsDate.getFullYear();
+
   const yearTotals = [year - 1, year].map(y => {
-    const own = includedCharges().filter(c => c.date.startsWith(String(y)));
+    const own = includedCharges().filter(
+      c => c.date.startsWith(String(y))
+    );
+
     return {
       year: y,
       kwh: own.reduce((s, c) => s + Number(c.kwh), 0),
@@ -464,8 +628,11 @@ function renderStatistics() {
   $("yearComparison").innerHTML = yearTotals.map(x => `
     <div class="list-item">
       <strong>${x.year}</strong>
-      <div class="muted">${number(x.kwh)} kWh · ${euro(x.cost)}</div>
-    </div>`).join("");
+      <div class="muted">
+        ${number(x.kwh)} kWh · ${euro(x.cost)}
+      </div>
+    </div>
+  `).join("");
 }
 
 function changeStatsPeriod(direction) {
@@ -489,59 +656,48 @@ function renderCalendar() {
   const days = new Date(year, month + 1, 0).getDate();
   const offset = (firstDay.getDay() + 6) % 7;
 
-  const dates = charges.filter(c => c.date.startsWith(monthKey(selectedMonth)));
-  let html = `<h3>${safe(monthName(selectedMonth))}</h3>
+  const dates = charges.filter(c =>
+    c.date.startsWith(monthKey(selectedMonth))
+  );
+
+  let html = `
+    <h3>${safe(monthName(selectedMonth))}</h3>
     <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center">
-    ${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(d => `<strong class="muted">${d}</strong>`).join("")}`;
+    ${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+      .map(d => `<strong class="muted">${d}</strong>`).join("")}
+  `;
 
-  for (let i = 0; i < offset; i++) html += "<div></div>";
-
-  for (let day = 1; day <= days; day++) {
-    const date = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-    const hasCharge = dates.some(c => c.date === date);
-
-    html += `<div style="padding:9px 2px;border-radius:8px;background:${hasCharge ? "#285b3b" : "#24262b"}">
-      ${day}${hasCharge ? '<div style="font-size:10px">●</div>' : ""}
-    </div>`;
+  for (let i = 0; i < offset; i++) {
+    html += "<div></div>";
   }
 
-  html += "</div><p class='muted'>Grün markierte Tage enthalten Ladevorgänge.</p>";
+  for (let day = 1; day <= days; day++) {
+    const date = year + "-" +
+      String(month + 1).padStart(2, "0") + "-" +
+      String(day).padStart(2, "0");
+
+    const hasCharge = dates.some(c => c.date === date);
+
+    html += `
+      <div style="padding:9px 2px;border-radius:8px;background:${hasCharge ? "#285b3b" : "#24262b"}">
+        ${day}
+        ${hasCharge ? '<div style="font-size:10px">●</div>' : ""}
+      </div>
+    `;
+  }
+
+  html += `
+    </div>
+    <p class="muted">Grün markierte Tage enthalten Ladevorgänge.</p>
+  `;
+
   $("chargeCalendar").innerHTML = html;
 }
-
-function renderBudget() {
-  const budget = Number(localStorage.getItem("lv_budget") || 0);
-  $("monthlyBudget").value = budget || "";
-
-  const spent = monthCharges().reduce((s, c) => s + Number(c.price), 0);
-  const remaining = budget - spent;
-
-  $("budgetStatus").innerHTML = budget
-    ? `<strong>${euro(spent)} von ${euro(budget)}</strong>
-       <p class="muted">${remaining >= 0 ? "Noch verfügbar: " + euro(remaining) : "Budget überschritten um: " + euro(-remaining)}</p>
-       <div style="height:12px;background:#333;border-radius:10px;overflow:hidden">
-         <div style="height:100%;width:${Math.min(100, spent / budget * 100)}%;background:${spent > budget ? "#e82127" : "#22c55e"}"></div>
-       </div>`
-    : "Lege dein monatliches Ladebudget fest.";
-}
-
-$("saveBudget").addEventListener("click", () => {
-  const value = Number($("monthlyBudget").value);
-
-  if (value < 0) return alert("Bitte gib ein gültiges Budget ein.");
-
-  localStorage.setItem("lv_budget", String(value));
-  renderBudget();
-});
 
 $("exportBackup").addEventListener("click", () => {
   downloadFile(
     "tesla-charge-sicherung.json",
-    JSON.stringify({
-      providers,
-      charges,
-      budget: localStorage.getItem("lv_budget") || "0"
-    }, null, 2),
+    JSON.stringify({ providers, charges }, null, 2),
     "application/json"
   );
 });
@@ -553,17 +709,21 @@ $("importBackup").addEventListener("change", async event => {
   try {
     const data = JSON.parse(await file.text());
 
-    if (!Array.isArray(data.providers) || !Array.isArray(data.charges)) {
+    if (!Array.isArray(data.providers) ||
+        !Array.isArray(data.charges)) {
       throw new Error("Ungültige Sicherungsdatei");
     }
 
-    if (!confirm("Vorhandene Daten durch die Sicherung ersetzen?")) return;
+    if (!confirm("Vorhandene Daten durch die Sicherung ersetzen?")) {
+      return;
+    }
 
     providers = data.providers;
     charges = data.charges;
-    localStorage.setItem("lv_budget", data.budget || "0");
+
     saveData();
     renderAll();
+
     alert("Sicherung wurde wiederhergestellt.");
   } catch {
     alert("Die Sicherungsdatei konnte nicht gelesen werden.");
@@ -587,20 +747,28 @@ $("exportCsv").addEventListener("click", () => {
   ];
 
   const csv = rows.map(row =>
-    row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(";")
+    row.map(value =>
+      '"' + String(value).replace(/"/g, '""') + '"'
+    ).join(";")
   ).join("\n");
 
-  downloadFile("tesla-charge-export.csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+  downloadFile(
+    "tesla-charge-export.csv",
+    "\uFEFF" + csv,
+    "text/csv;charset=utf-8"
+  );
 });
 
 function downloadFile(filename, content, type) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
+
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function renderAll() {
@@ -610,7 +778,6 @@ function renderAll() {
   renderProviders();
   renderStatistics();
   renderCalendar();
-  renderBudget();
 }
 
 $("chargeDate").value = new Date().toISOString().slice(0, 10);
