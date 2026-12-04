@@ -621,7 +621,10 @@ const fullChargeCost = currentCapacity * price;
     <div style="text-align:right;">
       <div>
         ${index === 0 ? "🏆 " : ""}
-        <strong>${euro(price)} pro kWh</strong>
+      <strong>${euro(price)} pro kWh</strong>
+<div class="muted">
+  Vollständige Akkuladung: <strong>${euro(fullChargeCost)}</strong>
+</div>
       </div>
       <div class="muted">
         ${index === 0 ? "Günstigster Preis" : euro(difference) + " mehr pro 100 kWh"}
