@@ -522,6 +522,17 @@ function periodBounds() {
 
   return [new Date(0), new Date(9999, 0, 1)];
 }
+function saveBatterySettings() {
+  const capacity = document.getElementById("batteryCapacity").value;
+  const degradation = document.getElementById("batteryDegradation").value;
+
+  localStorage.setItem("teslaBatteryCapacity", capacity);
+  localStorage.setItem("teslaBatteryDegradation", degradation);
+
+  calculateBatteryCapacity();
+
+  alert("Akku-Einstellungen wurden gespeichert!");
+}
 function calculateBatteryCapacity() {
   const capacityInput = document.getElementById("batteryCapacity");
   const degradationInput = document.getElementById("batteryDegradation");
