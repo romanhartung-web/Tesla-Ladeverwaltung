@@ -813,20 +813,24 @@ function saveBatterySettings() {
   localStorage.setItem("batteryCapacity", capacity);
   localStorage.setItem("batteryDegradation", degradation);
 
-  updateBatteryCapacity();
-  alert("Akku-Einstellungen gespeichert!");
+  
+function updateBatteryCapacity() {
+  const capacityInput = document.getElementById("batteryCapacity");
+  const degradationInput = document.getElementById("batteryDegradation");
+  const output = document.getElementById("currentBatteryCapacity");
+
+  if (!capacityInput || !degradationInput || !output) return;
+
+  const capacity = Number(capacityInput.value);
+  const degradation = Number(degradationInput.value);
+
+  const current = capacity * (1 - degradation / 100);
+
+  output.textContent = current.toLocaleString("de-DE", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }) + " kWh";
 }
 
-function loadBatterySettings() {
-  document.getElementById("batteryCapacity").value =
-    localStorage.getItem("batteryCapacity") || 60;
-
-  document.getElementById("batteryDegradation").value =
-    localStorage.getItem("batteryDegradation") || 8;
-
-  updateBatteryCapacity();
-}
-
-loadBatterySettings();
 
 renderAll();
