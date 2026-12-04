@@ -1,3 +1,4 @@
+
 "use strict";
 
 const $ = id => document.getElementById(id);
@@ -18,8 +19,8 @@ let statsDate = new Date();
 
 if (!providers.length) {
   providers = [
-    { id: "tesla", name: "Tesla", color: "#e82127", includeStats: true },
-    { id: "enbw", name: "EnBW", color: "#2585e8", includeStats: true }
+    { id: "tesla", name: "Tesla", color: "#e82127", pricePerKwh: 0, includeStats: true },
+    { id: "enbw", name: "EnBW", color: "#2585e8", pricePerKwh: 0, includeStats: true }
   ];
   saveData();
 }
@@ -236,28 +237,16 @@ function renderPie(elementId, list, field) {
     if (!slice) return;
 
     element.querySelectorAll(".pie-slice").forEach(path => {
-      path.classList.toggle(
-        "selected",
-        path.dataset.providerId === id
-      );
+      path.classList.toggle("selected", path.dataset.providerId === id);
     });
 
     element.querySelectorAll(".pie-legend button").forEach(button => {
-      button.classList.toggle(
-        "selected",
-        button.dataset.providerId === id
-      );
+      button.classList.toggle("selected", button.dataset.providerId === id);
     });
 
     const ownCharges = list.filter(c => c.providerId === id);
-
-    const kwh = ownCharges.reduce(
-      (sum, c) => sum + Number(c.kwh || 0), 0
-    );
-
-    const cost = ownCharges.reduce(
-      (sum, c) => sum + Number(c.price || 0), 0
-    );
+    const kwh = ownCharges.reduce((sum, c) => sum + Number(c.kwh || 0), 0);
+    const cost = ownCharges.reduce((sum, c) => sum + Number(c.price || 0), 0);
 
     detail.innerHTML = `
       <strong>${safe(slice.provider.name)}</strong><br>
@@ -365,8 +354,7 @@ function renderHistory() {
   );
 
   if (!sorted.length) {
-    $("chargeHistory").innerHTML =
-      "Noch keine Ladevorgänge vorhanden.";
+    $("chargeHistory").innerHTML = "Noch keine Ladevorgänge vorhanden.";
     return;
   }
 
@@ -386,28 +374,17 @@ function renderHistory() {
 
         <div class="muted" style="font-size:13px;margin-top:7px">
           ${safe(c.date)} · ${number(c.kwh)} kWh
-          ${c.odometer
-            ? " · " + number(c.odometer, 0) + " km"
-            : ""}
+          ${c.odometer ? " · " + number(c.odometer, 0) + " km" : ""}
         </div>
 
-        ${c.location
-          ? `<div class="muted">${safe(c.location)}</div>`
-          : ""}
-
-        ${c.note
-          ? `<div style="margin-top:5px">${safe(c.note)}</div>`
-          : ""}
+        ${c.location ? `<div class="muted">${safe(c.location)}</div>` : ""}
+        ${c.note ? `<div style="margin-top:5px">${safe(c.note)}</div>` : ""}
 
         <div style="margin-top:10px">
           <button class="secondary small-button"
-            onclick="editCharge('${safe(c.id)}')">
-            Bearbeiten
-          </button>
+            onclick="editCharge('${safe(c.id)}')">Bearbeiten</button>
           <button class="secondary small-button"
-            onclick="deleteCharge('${safe(c.id)}')">
-            Löschen
-          </button>
+            onclick="deleteCharge('${safe(c.id)}')">Löschen</button>
         </div>
       </div>
     `;
@@ -420,12 +397,12 @@ $("providerForm").addEventListener("submit", event => {
   const id = $("providerId").value || String(Date.now());
 
   const provider = {
-  id,
-  name: $("providerName").value.trim(),
-  color: $("providerColor").value,
-  pricePerKwh: Number($("providerPrice").value || 0),
-  includeStats: $("providerIncludeStats").checked
-};
+    id,
+    name: $("providerName").value.trim(),
+    color: $("providerColor").value,
+    pricePerKwh: Number($("providerPrice").value || 0),
+    includeStats: $("providerIncludeStats").checked
+  };
 
   if (!provider.name) return;
 
@@ -491,21 +468,15 @@ function renderProviders() {
           ${safe(p.name)}
         </strong>
         <span class="muted">
-          ${p.includeStats === false
-            ? "Nicht in Statistiken"
-            : "In Statistiken"}
+          ${p.includeStats === false ? "Nicht in Statistiken" : "In Statistiken"}
         </span>
       </div>
 
       <div style="margin-top:10px">
         <button class="secondary small-button"
-          onclick="editProvider('${safe(p.id)}')">
-          Bearbeiten
-        </button>
+          onclick="editProvider('${safe(p.id)}')">Bearbeiten</button>
         <button class="secondary small-button"
-          onclick="deleteProvider('${safe(p.id)}')">
-          Löschen
-        </button>
+          onclick="deleteProvider('${safe(p.id)}')">Löschen</button>
       </div>
     </div>
   `).join("");
@@ -570,8 +541,7 @@ function renderStatistics() {
   if (period === "all") {
     $("statisticsLabel").textContent = "Gesamter Zeitraum";
   } else if (period === "day") {
-    $("statisticsLabel").textContent =
-      statsDate.toLocaleDateString("de-DE");
+    $("statisticsLabel").textContent = statsDate.toLocaleDateString("de-DE");
   } else if (period === "week") {
     $("statisticsLabel").textContent =
       start.toLocaleDateString("de-DE") + " – " +
@@ -579,76 +549,47 @@ function renderStatistics() {
   } else if (period === "month") {
     $("statisticsLabel").textContent = monthName(statsDate);
   } else {
-    $("statisticsLabel").textContent =
-      String(statsDate.getFullYear());
+    $("statisticsLabel").textContent = String(statsDate.getFullYear());
   }
 
-  const comparison = providers.map(p => {
-    const own = list.filter(c => c.providerId === p.id);
-    const ownKwh = own.reduce((s, c) => s + Number(c.kwh), 0);
-    const ownCost = own.reduce((s, c) => s + Number(c.price), 0);
+  // Preisvergleich anhand der selbst eingetragenen Anbieterpreise
+  const priceProviders = providers
+    .filter(p => Number(p.pricePerKwh) > 0)
+    .sort((a, b) => Number(a.pricePerKwh) - Number(b.pricePerKwh));
 
-    return {
-      p,
-      ownKwh,
-      ownCost,
-      price: ownKwh ? ownCost / ownKwh : 0
-    };
-  }).filter(x => x.ownKwh > 0);
+  if (!priceProviders.length) {
+    $("providerComparison").innerHTML =
+      "Bitte hinterlege bei deinen Anbietern zuerst einen Strompreis.";
+  } else {
+    const cheapest = Number(priceProviders[0].pricePerKwh);
 
-  $("providerComparison").innerHTML = comparison.length
-    ? comparison.map(x => `
-      <div class="list-item">
-        <strong>
-          <span class="provider-color"
-            style="background:${safe(x.p.color)}"></span>
-          ${safe(x.p.name)}
-        </strong>
-        <div class="muted">
-          ${number(x.ownKwh)} kWh · ${euro(x.ownCost)}
-          · ${euro(x.price)}/kWh
+    $("providerComparison").innerHTML = priceProviders.map((p, index) => {
+      const price = Number(p.pricePerKwh);
+      const difference = (price - cheapest) * 100;
+
+      return `
+        <div class="list-item">
+          <strong>
+            <span class="provider-color"
+              style="background:${safe(p.color)}"></span>
+            ${safe(p.name)}
+            ${index === 0 ? " 🏆 Günstigster Anbieter" : ""}
+          </strong>
+          <div class="muted">${euro(price)} pro kWh</div>
+          <div class="muted">
+            ${index === 0 ? "Günstigster Preis" : euro(difference) + " mehr pro 100 kWh"}
+          </div>
         </div>
-      </div>
-    `).join("")
-    : "Noch keine Daten vorhanden.";
-const priceProviders = providers
-  .filter(p => Number(p.pricePerKwh) > 0)
-  .sort((a, b) => a.pricePerKwh - b.pricePerKwh);
+      `;
+    }).join("");
+  }
 
-if (!priceProviders.length) {
-  $("providerComparison").innerHTML =
-    "Bitte hinterlege bei deinen Anbietern zuerst einen Strompreis.";
-} else {
-  const cheapest = priceProviders[0].pricePerKwh;
-
-  $("providerComparison").innerHTML = priceProviders.map((p, index) => {
-    const saving = (p.pricePerKwh - cheapest) * 100;
-
-    return `
-      <div class="list-item">
-        <strong>
-          <span class="provider-color"
-            style="background:${safe(p.color)}"></span>
-          ${safe(p.name)}
-          ${index === 0 ? " 🏆 Günstigster Anbieter" : ""}
-        </strong>
-        <div class="muted">
-          ${euro(p.pricePerKwh)} / kWh
-        </div>
-        <div class="muted">
-          ${index === 0
-            ? "Günstigster Preis"
-            : euro(saving) + " mehr pro 100 kWh"}
-        </div>
-      </div>
-    `;
-  }).join("");
-}
+  // Jahresvergleich
   const year = statsDate.getFullYear();
 
   const yearTotals = [year - 1, year].map(y => {
-    const own = includedCharges().filter(
-      c => c.date.startsWith(String(y))
+    const own = includedCharges().filter(c =>
+      c.date.startsWith(String(y))
     );
 
     return {
@@ -742,14 +683,11 @@ $("importBackup").addEventListener("change", async event => {
   try {
     const data = JSON.parse(await file.text());
 
-    if (!Array.isArray(data.providers) ||
-        !Array.isArray(data.charges)) {
+    if (!Array.isArray(data.providers) || !Array.isArray(data.charges)) {
       throw new Error("Ungültige Sicherungsdatei");
     }
 
-    if (!confirm("Vorhandene Daten durch die Sicherung ersetzen?")) {
-      return;
-    }
+    if (!confirm("Vorhandene Daten durch die Sicherung ersetzen?")) return;
 
     providers = data.providers;
     charges = data.charges;
@@ -780,9 +718,8 @@ $("exportCsv").addEventListener("click", () => {
   ];
 
   const csv = rows.map(row =>
-    row.map(value =>
-      '"' + String(value).replace(/"/g, '""') + '"'
-    ).join(";")
+    row.map(value => '"' + String(value).replace(/"/g, '""') + '"')
+      .join(";")
   ).join("\n");
 
   downloadFile(
@@ -792,15 +729,12 @@ $("exportCsv").addEventListener("click", () => {
   );
 });
 
-/* Verbesserte Download-Funktion mit sichtbarem Link */
 function downloadFile(filename, content, type) {
   try {
     const oldLink = $("downloadResult");
 
     if (oldLink) {
-      if (oldLink.dataset.url) {
-        URL.revokeObjectURL(oldLink.dataset.url);
-      }
+      if (oldLink.dataset.url) URL.revokeObjectURL(oldLink.dataset.url);
       oldLink.remove();
     }
 
@@ -831,12 +765,7 @@ function downloadFile(filename, content, type) {
     }
 
     backupPanel.appendChild(link);
-
-    link.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest"
-    });
-
+    link.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     alert("Der Download-Link konnte leider nicht erstellt werden.");
     console.error(error);
